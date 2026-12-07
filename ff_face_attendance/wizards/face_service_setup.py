@@ -18,10 +18,10 @@ class FaceServiceSetupWizard(models.TransientModel):
     @api.depends()
     def _compute_service_status(self):
         params = self.env["ir.config_parameter"].sudo()
-        service_url = params.get_param("ff_face_attendance.service_url") or ""
-        service_ready = params.get_param("ff_face_attendance.service_ready") == "true"
-        request_secret = params.get_param("ff_face_attendance.service_request_secret")
-        hmac_secret = params.get_param("ff_face_attendance.service_hmac_secret")
+        service_url = params.get_str("ff_face_attendance.service_url") or ""
+        service_ready = params.get_str("ff_face_attendance.service_ready") == "true"
+        request_secret = params.get_str("ff_face_attendance.service_request_secret")
+        hmac_secret = params.get_str("ff_face_attendance.service_hmac_secret")
         connected = bool(service_url and service_ready and request_secret and hmac_secret)
         for wizard in self:
             wizard.service_connected = connected
@@ -68,7 +68,7 @@ class FaceServiceSetupWizard(models.TransientModel):
                 "ff_face_attendance.service_ready": "true",
             }
             for key, value in values.items():
-                params.set_param(key, value)
+                params.set_str(key, value)
 
             completed = requests.post(
                 service_url + "/v1/setup/complete",
@@ -78,7 +78,7 @@ class FaceServiceSetupWizard(models.TransientModel):
             )
             if completed.status_code != 200 or completed.json().get("result") != "paired":
                 for key in values:
-                    params.set_param(key, False)
+                    params.set_str(key, False)
                 raise UserError(_("Odoo could not finish pairing with the local face service. Retry with the same setup code."))
         except requests.RequestException as exc:
             raise UserError(_("Odoo could not reach the face service on this server. Confirm the installer is running on the same Linux server, then retry.")) from exc

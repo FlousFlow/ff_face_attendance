@@ -132,9 +132,9 @@ class FacePolicy(models.Model):
     def _require_service_readiness(self):
         if any(p.biometric_enabled for p in self):
             params = self.env["ir.config_parameter"].sudo()
-            ready = params.get_param("ff_face_attendance.service_ready") == "true"
-            service_url = params.get_param("ff_face_attendance.service_url")
-            service_secret = params.get_param("ff_face_attendance.service_hmac_secret")
-            request_secret = params.get_param("ff_face_attendance.service_request_secret")
+            ready = params.get_str("ff_face_attendance.service_ready") == "true"
+            service_url = params.get_str("ff_face_attendance.service_url")
+            service_secret = params.get_str("ff_face_attendance.service_hmac_secret")
+            request_secret = params.get_str("ff_face_attendance.service_request_secret")
             if not (ready and service_url and service_secret and request_secret):
                 raise ValidationError(_("Biometric operations cannot be enabled until the external service is configured and its readiness is verified."))

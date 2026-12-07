@@ -57,8 +57,8 @@ class HrEmployee(models.Model):
     def _cron_revoke_face_templates(self):
         """Retry remote template deletion; keep identity blocked until deletion succeeds."""
         params = self.env["ir.config_parameter"].sudo()
-        service_url = params.get_param("ff_face_attendance.service_url", "")
-        admin_token = params.get_param("ff_face_attendance.pilot_admin_token", "")
+        service_url = params.get_str("ff_face_attendance.service_url", "")
+        admin_token = params.get_str("ff_face_attendance.pilot_admin_token", "")
         if not service_url.startswith("https://") or not admin_token:
             return
         employees = self.sudo().search([
@@ -68,7 +68,7 @@ class HrEmployee(models.Model):
         for employee in employees:
             try:
                 local_tls_test = (
-                    params.get_param("ff_face_attendance.allow_insecure_local_service") == "true"
+                    params.get_str("ff_face_attendance.allow_insecure_local_service") == "true"
                     and service_url.startswith("https://127.0.0.1")
                 )
                 response = requests.post(

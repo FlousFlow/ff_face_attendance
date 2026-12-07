@@ -1,6 +1,6 @@
-# Face Attendance for Odoo 19 Community
+# Face Attendance for Odoo 20 Community
 
-Adds an opt-in, supervised face-attendance pilot around native `hr.attendance`, plus HR device, policy, exception, verification-audit, acknowledgment, and revocation workflows. Requires Odoo 19 Community with `hr` and `hr_attendance`.
+Adds an opt-in, supervised face-attendance pilot around native `hr.attendance`, plus HR device, policy, exception, verification-audit, acknowledgment, and revocation workflows. Requires Odoo 20 Community with `hr` and `hr_attendance`.
 
 ## What happens to camera data
 
@@ -50,7 +50,7 @@ This module provides technical controls; it does not determine a lawful basis, e
 
 ## Local verification evidence
 
-The 19.0.0.2.3 release passed 13 focused Odoo tests and 18 service tests. Odoo 19 accepted the 2.4 wizard upgrade locally. Version 2.5 separated the Odoo Apps addon from the service release. Version 2.6 fixes the Odoo Apps description encoding and layout; the service installer and pairing flow have not been run on Ubuntu, and the complete test suite has not been rerun for 2.6. These checks do not establish production camera accuracy, workforce-scale performance, or Odoo Apps acceptance.
+The 20.0.0.0.0 port passed 15 focused Odoo tests on the local Odoo 20 runtime. The separate face service installer, pairing flow, camera hardware, production accuracy, workforce-scale performance, and Odoo Apps acceptance remain deployment-specific checks.
 
 
 ## دليل سريع بالعربية

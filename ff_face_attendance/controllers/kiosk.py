@@ -78,7 +78,7 @@ class FaceKioskController(http.Controller):
     @staticmethod
     def _scope_signature(payload):
         params = request.env["ir.config_parameter"].sudo()
-        secret = params.get_param("ff_face_attendance.service_hmac_secret") or params.get_param("database.secret")
+        secret = params.get_str("ff_face_attendance.service_hmac_secret") or params.get_str("database.secret")
         return hmac.new(secret.encode(), payload.encode(), hashlib.sha256).hexdigest()
 
     def _kiosk_scope_company(self):
@@ -285,7 +285,7 @@ class FaceKioskController(http.Controller):
     def _is_local_demo():
         params = request.env["ir.config_parameter"].sudo()
         return (
-            params.get_param("ff_face_attendance.allow_insecure_local_pairing") == "true"
+            params.get_str("ff_face_attendance.allow_insecure_local_pairing") == "true"
             and request.httprequest.remote_addr in {"127.0.0.1", "::1"}
         )
 
@@ -386,7 +386,7 @@ class FaceKioskController(http.Controller):
         # cookie; it is never persisted by kiosk JavaScript. Require TLS at the edge.
         params = request.env["ir.config_parameter"].sudo()
         local_dev_pairing = (
-            params.get_param("ff_face_attendance.allow_insecure_local_pairing") == "true"
+            params.get_str("ff_face_attendance.allow_insecure_local_pairing") == "true"
             and request.httprequest.remote_addr in {"127.0.0.1", "::1"}
         )
         if not request.httprequest.is_secure and not local_dev_pairing:
@@ -437,8 +437,8 @@ class FaceKioskController(http.Controller):
             if any(len(sample) > 2_700_000 for sample in samples):
                 return _json({"error": "sample_too_large"}, 413)
             params = request.env["ir.config_parameter"].sudo()
-            service_url = params.get_param("ff_face_attendance.service_url")
-            admin_token = params.get_param("ff_face_attendance.pilot_admin_token")
+            service_url = params.get_str("ff_face_attendance.service_url")
+            admin_token = params.get_str("ff_face_attendance.pilot_admin_token")
             if not service_url or not service_url.startswith("https://") or not admin_token:
                 return _json({"error": "pilot_service_unconfigured"}, 503)
             template_ref = (
@@ -447,7 +447,7 @@ class FaceKioskController(http.Controller):
                 else "odoo-" + uuid.uuid4().hex
             )
             local_tls_test = (
-                params.get_param("ff_face_attendance.allow_insecure_local_service") == "true"
+                params.get_str("ff_face_attendance.allow_insecure_local_service") == "true"
                 and service_url.startswith("https://127.0.0.1")
             )
             response = requests.post(
@@ -486,7 +486,7 @@ class FaceKioskController(http.Controller):
         """Loopback-only local demo enrollment; never enable this switch in production."""
         params = request.env["ir.config_parameter"].sudo()
         if not (
-            params.get_param("ff_face_attendance.allow_insecure_local_pairing") == "true"
+            params.get_str("ff_face_attendance.allow_insecure_local_pairing") == "true"
             and request.httprequest.remote_addr in {"127.0.0.1", "::1"}
         ):
             return _json({"error": "local_pilot_only"}, 403)
@@ -509,8 +509,8 @@ class FaceKioskController(http.Controller):
                 return _json({"error": "employee_not_available"}, 404)
             if employee.ff_face_enrollment_status == "revocation_pending":
                 return _json({"error": "revocation_pending"}, 409)
-            service_url = params.get_param("ff_face_attendance.service_url")
-            admin_token = params.get_param("ff_face_attendance.pilot_admin_token")
+            service_url = params.get_str("ff_face_attendance.service_url")
+            admin_token = params.get_str("ff_face_attendance.pilot_admin_token")
             if not service_url or not service_url.startswith("https://") or not admin_token:
                 return _json({"error": "pilot_service_unconfigured"}, 503)
             # The public endpoint is loopback-only. In this local supervised pilot,
@@ -526,7 +526,7 @@ class FaceKioskController(http.Controller):
                 headers={"X-FF-Admin-Token": admin_token},
                 timeout=(2, 30),
                 verify=not (
-                    params.get_param("ff_face_attendance.allow_insecure_local_service") == "true"
+                    params.get_str("ff_face_attendance.allow_insecure_local_service") == "true"
                     and service_url.startswith("https://127.0.0.1")
                 ),
             )
@@ -585,9 +585,9 @@ class FaceKioskController(http.Controller):
             device.sudo().write({"last_landmark_request_at": now})
 
             params = request.env["ir.config_parameter"].sudo()
-            service_url = params.get_param("ff_face_attendance.service_url")
-            request_secret = params.get_param("ff_face_attendance.service_request_secret")
-            response_secret = params.get_param("ff_face_attendance.service_hmac_secret")
+            service_url = params.get_str("ff_face_attendance.service_url")
+            request_secret = params.get_str("ff_face_attendance.service_request_secret")
+            response_secret = params.get_str("ff_face_attendance.service_hmac_secret")
             if not service_url or not service_url.startswith("https://") or not request_secret or not response_secret:
                 return _json({"error": "face_service_unavailable"}, 503)
             nonce = secrets.token_urlsafe(32)
@@ -596,7 +596,7 @@ class FaceKioskController(http.Controller):
             message = "\n".join((timestamp, nonce, str(device.id), str(device.company_id.id), capture_hash)).encode()
             signature = hmac.new(request_secret.encode(), message, hashlib.sha256).hexdigest()
             local_tls_test = (
-                params.get_param("ff_face_attendance.allow_insecure_local_service") == "true"
+                params.get_str("ff_face_attendance.allow_insecure_local_service") == "true"
                 and service_url.startswith("https://127.0.0.1")
             )
             service_response = requests.post(
@@ -782,11 +782,11 @@ class FaceKioskController(http.Controller):
     @staticmethod
     def _call_service(capture, nonce, device, frames=None, challenge=None):
         params = request.env["ir.config_parameter"].sudo()
-        url = params.get_param("ff_face_attendance.service_url")
+        url = params.get_str("ff_face_attendance.service_url")
         if not url or not url.startswith("https://"):
             return None
         try:
-            request_secret = params.get_param("ff_face_attendance.service_request_secret")
+            request_secret = params.get_str("ff_face_attendance.service_request_secret")
             if not request_secret:
                 return None
             timestamp = str(int(time.time()))
@@ -798,7 +798,7 @@ class FaceKioskController(http.Controller):
             if frames:
                 payload.update({"frames": frames, "challenge": challenge})
             local_tls_test = (
-                params.get_param("ff_face_attendance.allow_insecure_local_service") == "true"
+            params.get_str("ff_face_attendance.allow_insecure_local_service") == "true"
                 and url.startswith("https://127.0.0.1")
             )
             response = requests.post(
@@ -849,7 +849,7 @@ class FaceKioskController(http.Controller):
         except (TypeError, ValueError):
             return False
         params = request.env["ir.config_parameter"].sudo()
-        secret = params.get_param("ff_face_attendance.service_hmac_secret")
+        secret = params.get_str("ff_face_attendance.service_hmac_secret")
         if not secret:
             return False
         signed = {key: result[key] for key in required if key != "signature"}

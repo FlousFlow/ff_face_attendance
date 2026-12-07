@@ -7,8 +7,8 @@ class TestFaceAttendanceFoundation(HttpCase):
     def setUp(self):
         super().setUp()
         params = self.env["ir.config_parameter"].sudo()
-        params.set_param("ff_face_attendance.service_ready", "false")
-        params.set_param("ff_face_attendance.allow_insecure_local_pairing", "false")
+        params.set_str("ff_face_attendance.service_ready", "false")
+        params.set_str("ff_face_attendance.allow_insecure_local_pairing", "false")
 
     def test_biometric_policy_defaults_disabled(self):
         policy = self.env["ff.face.policy"].create({"name": "Disabled by default", "company_id": self.env.company.id})
@@ -16,7 +16,7 @@ class TestFaceAttendanceFoundation(HttpCase):
 
     def test_biometric_policy_cannot_enable_without_service(self):
         policy = self.env["ff.face.policy"].create({"name": "Blocked", "company_id": self.env.company.id})
-        self.env["ir.config_parameter"].sudo().set_param("ff_face_attendance.service_ready", "false")
+        self.env["ir.config_parameter"].sudo().set_str("ff_face_attendance.service_ready", "false")
         with self.assertRaises(ValidationError):
             policy.biometric_enabled = True
 
@@ -30,9 +30,9 @@ class TestFaceAttendanceFoundation(HttpCase):
         self.assertEqual(device.credential_hint, action["params"]["credential"][-6:])
 
     def test_kiosk_page_is_public_and_fails_closed(self):
-        response = self.url_open("/ff_face_attendance/kiosk")
+        response = self.url_open("/ff_face_attendance/enroll")
         self.assertEqual(response.status_code, 200)
-        self.assertIn(b"Free supervised pilot", response.content)
+        self.assertIn(b"Supervised face attendance", response.content)
         self.assertIn(b"ff-enrollment-consent", response.content)
         self.assertIn(b"ff-employee-search", response.content)
 
@@ -78,6 +78,7 @@ class TestFaceAttendanceFoundation(HttpCase):
 
     def test_enrollment_requires_current_employee_acknowledgment(self):
         self.authenticate("admin", "admin")
+        self.url_open("/ff_face_attendance/admin/enroll")
         response = self.url_open(
             "/ff_face_attendance/pilot/enroll",
             json={"employee_id": 1, "samples": ["AAAA", "BBBB", "CCCC"]},
@@ -106,8 +107,8 @@ class TestFaceAttendanceFoundation(HttpCase):
 
         from unittest.mock import patch
         params = self.env["ir.config_parameter"].sudo()
-        params.set_param("ff_face_attendance.service_url", "https://face-service.invalid")
-        params.set_param("ff_face_attendance.pilot_admin_token", "test-token")
+        params.set_str("ff_face_attendance.service_url", "https://face-service.invalid")
+        params.set_str("ff_face_attendance.pilot_admin_token", "test-token")
         with patch("odoo.addons.ff_face_attendance.models.hr_employee.requests.post", return_value=_Response()):
             self.env["hr.employee"]._cron_revoke_face_templates()
         self.assertEqual(employee.ff_face_enrollment_status, "revoked")
